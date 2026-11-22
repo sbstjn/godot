@@ -513,6 +513,8 @@ static const int GODOT_TV_REMOTE_STICK_DEVICE = -3; // Pads.REMOTE.
 	[self.godotLoadingOverlay removeFromSuperview];
 	self.godotLoadingOverlay = nil;
 
+// tvOS has no orientation changes, and UIKit orientation APIs are unavailable there.
+#if !defined(TVOS_ENABLED)
 #if defined(VISIONOS_ENABLED)
 	UIInterfaceOrientation orientation = self.view.window.windowScene.effectiveGeometry.interfaceOrientation;
 #else
@@ -525,6 +527,7 @@ static const int GODOT_TV_REMOTE_STICK_DEVICE = -3; // Pads.REMOTE.
 		out = DisplayServerEnums::SENSOR_ORIENTATION_LANDSCAPE;
 	}
 	DisplayServerAppleEmbedded::get_singleton()->emit_signal(SNAME("orientation_changed"), out);
+#endif
 
 	return YES;
 }
