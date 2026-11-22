@@ -137,6 +137,85 @@ testing**, an `Ld` line alone does not:
 strings /path/to/Game.app/Game | grep <newSymbol>
 ```
 
+## 9a. Keeping `tvos-port` current with upstream Godot (engine refresh)
+
+This is the *engine refresh* loop. It is separate from the game release: a
+release uses the already-built editor and templates and must not rebuild them;
+this loop is what produces those binaries when upstream Godot has moved on.
+Run everything from the workspace root (the symlink `/Users/armin/godottvos`
+points there). All commands are run on the Mac.
+
+1. **Make sure the fork is clean**, then keep a way back before a big merge:
+
+   ```
+   git -C godot status -sb
+   git -C godot branch backup/tvos-port-pre-upstream-YYYYMMDD tvos-port
+   ```
+
+2. **Fetch upstream, not the local `master`.** In this checkout `origin` is
+   `godotengine/godot` and `sanarena` is our fork. The local `master` branch is
+   years behind, so always fetch and merge `origin/master`:
+
+   ```
+   git -C godot fetch origin master
+   git -C godot rev-list --left-right --count origin/master...tvos-port
+   ```
+
+   The two numbers are "upstream commits we lack" and "our tvOS commits".
+   Historically we have *merged* upstream into `tvos-port` (merge commits), so
+   the second number grows and the fork's history is never rewritten. Upstream
+   `CONTRIBUTING.md` prefers `git pull --rebase` for PRs, but that is not what
+   this downstream branch has done.
+
+3. **Merge upstream and resolve conflicts in favour of keeping the tvOS work.**
+
+   ```
+   git -C godot merge --no-edit -m "tvos-port: merge latest upstream master (YYYY-MM-DD)" origin/master
+   ```
+
+   Conflicts recur in the two files that the port and upstream both touch:
+
+   - `drivers/apple_embedded/godot_view_apple_embedded.mm` — keep the `#ifndef
+     TVOS_ENABLED` guards around touch arrays, motionManager and touch setup,
+     but take upstream's new fields and methods (e.g. `touch_count` and its
+     `clearTouches`, which replaced our old `initTouches`). A dangling
+     `[self initTouches]` call with no definition is the classic bad resolution.
+   - `drivers/sdl/SDL_build_config_private.h` — keep `TVOS_ENABLED` in the
+     iOS/tvOS/visionOS `#elif` *and* keep the tvOS-only `HAVE_MORECORE 0` /
+     `HAVE_MMAP` / `MALLOC_ALIGNMENT` defines (tvOS forbids `sbrk`).
+
+   Check `git diff --name-only --diff-filter=U` is empty, then `git add -A` and
+   `git commit`. Upstream also lands new code that is not a merge conflict but
+   still breaks tvOS; the two found in the 2026-11-22 sync were
+   `platform/tvos/export/export_plugin.cpp` (`splash.instantiate(png,
+   sizeof(png))` — the one-arg `Image` constructor is gone) and
+   `drivers/apple_embedded/godot_view_controller.mm` (wrap upstream's new
+   `UIInterfaceOrientation` reporting in `#if !defined(TVOS_ENABLED)` — those
+   UIKit APIs do not exist on tvOS). Build errors are the test: fix, commit,
+   rebuild.
+
+4. **Rebuild the editor and all four templates** as in steps 1–2 above
+   (`opengl3=yes` is still mandatory). Then re-pack `tvos.zip` and re-copy it
+   (steps 3–4).
+
+5. **The export-template folder must match the rebuilt editor.** Upstream can
+   change the version during a sync (the 2026-11-22 sync moved 4.8.dev →
+   4.8.beta), so check rather than trusting old docs:
+
+   ```
+   godot/bin/godot.macos.editor.arm64 --version
+   ls ~/Library/Application\ Support/Godot/export_templates/
+   ```
+
+   The folder is `GODOT_VERSION_FULL_CONFIG` — version number + status, e.g.
+   `4.8.beta` — **not** the whole `--version` string with `custom_build` and
+   the commit hash (see `core/version.h`). Copy `tvos.zip` into that folder.
+   The exporter reads the zip, not an expanded folder.
+
+6. **Prove the merge is good** before doing a game release: open the game in
+   the new editor, export, and use step 9's `strings ... | grep <newSymbol>`
+   check. Then run the `bubblyfield-tvos-release` skill for the device build.
+
 ## 10. Input + platform facts your game code needs
 
 | Siri Remote | Godot event |
