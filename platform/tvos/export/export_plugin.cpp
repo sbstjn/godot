@@ -405,9 +405,9 @@ Error EditorExportPlatformTVOS::_export_icons(const Ref<EditorExportPreset> &p_p
 			if (!images_json.is_empty()) {
 				images_json += ",";
 			}
-			// No "scale" key: tvOS imagestack layers carry plain tv idiom and actool
-		// infers the scale from the file dimensions (verified against real catalogs).
-		images_json += vformat("{\"filename\":\"%s\",\"idiom\":\"tv\"}", png_name);
+			// Each image names its scale: without it actool assigns one image of the
+			// set and drops the other, so the home screen icon has no @2x rendition.
+			images_json += vformat("{\"filename\":\"%s\",\"idiom\":\"tv\",\"scale\":\"%s\"}", png_name, scale_str);
 		}
 
 		return write_json(p_dir.path_join("Contents.json"), "{\"images\":[" + images_json + "]," + info_blob + "}");
