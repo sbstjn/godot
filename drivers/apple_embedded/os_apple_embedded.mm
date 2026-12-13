@@ -194,6 +194,8 @@ void OS_AppleEmbedded::initialize_joypads() {
 void OS_AppleEmbedded::initialize_modules() {
 	apple_embedded = memnew(AppleEmbedded);
 	Engine::get_singleton()->add_singleton(Engine::Singleton("AppleEmbedded", apple_embedded));
+	key_value_store = memnew(AppleKeyValueStore);
+	Engine::get_singleton()->add_singleton(Engine::Singleton("AppleKeyValueStore", key_value_store));
 }
 
 void OS_AppleEmbedded::deinitialize_modules() {
@@ -201,6 +203,7 @@ void OS_AppleEmbedded::deinitialize_modules() {
 	memdelete(joypad_sdl);
 #endif
 	memdelete(apple_embedded);
+	memdelete(key_value_store);
 }
 
 void OS_AppleEmbedded::set_main_loop(MainLoop *p_main_loop) {

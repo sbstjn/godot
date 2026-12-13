@@ -33,6 +33,7 @@
 #ifdef APPLE_EMBEDDED_ENABLED
 
 #import "drivers/apple_embedded/apple_embedded.h"
+#import "drivers/apple_embedded/key_value_store_apple_embedded.h"
 #import "drivers/coreaudio/audio_driver_coreaudio.h"
 #include "drivers/unix/os_unix.h"
 #include "servers/audio/audio_server.h"
@@ -56,6 +57,7 @@ private:
 	AudioDriverCoreAudio audio_driver;
 
 	AppleEmbedded *apple_embedded = nullptr;
+	AppleKeyValueStore *key_value_store = nullptr;
 
 #ifdef SDL_ENABLED
 	JoypadSDL *joypad_sdl = nullptr;
